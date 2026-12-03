@@ -8,7 +8,7 @@ O sistema permite o gerenciamento e a consulta relacional de dados inspirados no
 
 ## 🌐 Acesso Online (Deploy)
 
-- **Aplicação Hospedada (Vercel):** `[https://seu-projeto-siga.vercel.app](https://seu-projeto-siga.vercel.app)` *(atualizar após o deploy)*
+- **Aplicação Hospedada (Vercel):** `[https://sistema-de-inteligencia-e-gestao-ag.vercel.app/](https://sistema-de-inteligencia-e-gestao-ag.vercel.app/)`
 - **Autenticação:** O sistema possui acesso direto sem necessidade de login/senha para facilitar a avaliação das operações CRUD.
 
 ---
