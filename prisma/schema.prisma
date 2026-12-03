@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model ATIVIDADE_PECUARIA {
+  id_atividade_pecuaria        Int                                   @id @default(autoincrement())
+  id_estabelecimento           Int
+  tipo_rebanho                 ATIVIDADE_PECUARIA_tipo_rebanho
+  efetivo_total                Int                                   @db.UnsignedInt
+  finalidade_criacao           ATIVIDADE_PECUARIA_finalidade_criacao
+  quantidade_vendida           Int                                   @default(0) @db.UnsignedInt
+  valor_venda                  Decimal                               @default(0) @db.Decimal(12, 2)
+  producao_leite               Decimal?                              @db.Decimal(10, 2)
+  ESTABELECIMENTO_AGROPECUARIO ESTABELECIMENTO_AGROPECUARIO          @relation(fields: [id_estabelecimento], references: [id_estabelecimento], onDelete: Cascade, map: "fk_atividade_pecuaria_estabelecimento")
+
+  @@index([id_estabelecimento], map: "fk_atividade_pecuaria_estabelecimento")
+  @@index([tipo_rebanho], map: "idx_atividade_pecuaria_tipo")
+}
+
+model ATIVIDADE_PRODUCAO_VEGETAL {
+  id_atividade_vegetal         Int                                          @id @default(autoincrement())
+  id_estabelecimento           Int
+  produto_cultivado            ATIVIDADE_PRODUCAO_VEGETAL_produto_cultivado
+  area_colhida                 Decimal                                      @db.Decimal(10, 2)
+  quantidade_produzida         Decimal                                      @db.Decimal(12, 2)
+  quantidade_vendida           Decimal                                      @default(0) @db.Decimal(12, 2)
+  preco_medio_venda            Decimal                                      @default(0) @db.Decimal(10, 2)
+  ESTABELECIMENTO_AGROPECUARIO ESTABELECIMENTO_AGROPECUARIO                 @relation(fields: [id_estabelecimento], references: [id_estabelecimento], onDelete: Cascade, map: "fk_atividade_vegetal_estabelecimento")
+
+  @@index([id_estabelecimento], map: "fk_atividade_vegetal_estabelecimento")
+  @@index([produto_cultivado], map: "idx_atividade_vegetal_produto")
+}
+
+model CONDICAO_LEGAL_PRODUTOR {
+  id_condicao_legal            Int                               @id @default(autoincrement())
+  descricao                    CONDICAO_LEGAL_PRODUTOR_descricao @unique(map: "descricao")
+  ESTABELECIMENTO_AGROPECUARIO ESTABELECIMENTO_AGROPECUARIO[]
+}
+
+model DESPESAS {
+  id_despesa                   Int                          @id @default(autoincrement())
+  id_estabelecimento           Int
+  categoria                    DESPESAS_categoria
+  valor                        Decimal                      @db.Decimal(12, 2)
+  ESTABELECIMENTO_AGROPECUARIO ESTABELECIMENTO_AGROPECUARIO @relation(fields: [id_estabelecimento], references: [id_estabelecimento], onDelete: Cascade, map: "fk_despesas_estabelecimento")
+
+  @@index([id_estabelecimento], map: "fk_despesas_estabelecimento")
+  @@index([categoria], map: "idx_despesas_categoria")
+}
+
+model ESTABELECIMENTO_AGROPECUARIO {
+  id_estabelecimento         Int                          @id @default(autoincrement())
+  id_municipio               Int
+  id_condicao_legal          Int
+  nome                       String                       @db.VarChar(150)
+  area_total                 Decimal                      @db.Decimal(10, 2)
+  unidade_medida_area        String                       @default("hectares") @db.VarChar(20)
+  possui_acesso_internet     Boolean                      @default(false)
+  possui_energia_eletrica    Boolean                      @default(false)
+  possui_dap                 Boolean                      @default(false)
+  observacoes                String?                      @db.VarChar(255)
+  ATIVIDADE_PECUARIA         ATIVIDADE_PECUARIA[]
+  ATIVIDADE_PRODUCAO_VEGETAL ATIVIDADE_PRODUCAO_VEGETAL[]
+  DESPESAS                   DESPESAS[]
+  CONDICAO_LEGAL_PRODUTOR    CONDICAO_LEGAL_PRODUTOR      @relation(fields: [id_condicao_legal], references: [id_condicao_legal], map: "fk_estabelecimento_condicao_legal")
+  MUNICIPIO                  MUNICIPIO                    @relation(fields: [id_municipio], references: [id_municipio], map: "fk_estabelecimento_municipio")
+  FINANCIAMENTOS             FINANCIAMENTOS[]
+  MAO_DE_OBRA                MAO_DE_OBRA?
+  PRODUTOR                   PRODUTOR?
+
+  @@index([id_condicao_legal], map: "fk_estabelecimento_condicao_legal")
+  @@index([id_municipio], map: "fk_estabelecimento_municipio")
+  @@index([area_total], map: "idx_estabelecimento_area")
+  @@index([nome], map: "idx_estabelecimento_nome")
+}
+
+model FINANCIAMENTOS {
+  id_financiamento             Int                               @id @default(autoincrement())
+  id_estabelecimento           Int
+  finalidade_financiamento     String                            @db.VarChar(100)
+  agente_financiador           FINANCIAMENTOS_agente_financiador
+  ESTABELECIMENTO_AGROPECUARIO ESTABELECIMENTO_AGROPECUARIO      @relation(fields: [id_estabelecimento], references: [id_estabelecimento], onDelete: Cascade, map: "fk_financiamentos_estabelecimento")
+
+  @@index([id_estabelecimento], map: "fk_financiamentos_estabelecimento")
+  @@index([agente_financiador], map: "idx_financiamentos_agente")
+}
+
+model MAO_DE_OBRA {
+  id_mao_obra                          Int                          @id @default(autoincrement())
+  id_estabelecimento                   Int                          @unique(map: "id_estabelecimento")
+  quantidade_trabalhadores_permanentes Int                          @default(0) @db.UnsignedSmallInt
+  quantidade_trabalhadores_temporarios Int                          @default(0) @db.UnsignedSmallInt
+  quantidade_familiares                Int                          @default(0) @db.UnsignedSmallInt
+  indicador_contratacao_servicos       Boolean                      @default(false)
+  ESTABELECIMENTO_AGROPECUARIO         ESTABELECIMENTO_AGROPECUARIO @relation(fields: [id_estabelecimento], references: [id_estabelecimento], onDelete: Cascade, map: "fk_mao_obra_estabelecimento")
+}
+
+model MUNICIPIO {
+  id_municipio                 Int                            @id @default(autoincrement())
+  nome                         String                         @db.VarChar(100)
+  uf                           String                         @db.Char(2)
+  ESTABELECIMENTO_AGROPECUARIO ESTABELECIMENTO_AGROPECUARIO[]
+
+  @@index([nome], map: "idx_municipio_nome")
+}
+
+model PRODUTOR {
+  id_produtor                  Int                          @id @default(autoincrement())
+  id_estabelecimento           Int                          @unique(map: "id_estabelecimento")
+  sexo                         PRODUTOR_sexo
+  idade                        Int                          @db.UnsignedTinyInt
+  cor_raca                     PRODUTOR_cor_raca
+  escolaridade                 String                       @db.VarChar(80)
+  ESTABELECIMENTO_AGROPECUARIO ESTABELECIMENTO_AGROPECUARIO @relation(fields: [id_estabelecimento], references: [id_estabelecimento], onDelete: Cascade, map: "fk_produtor_estabelecimento")
+}
+
+enum CONDICAO_LEGAL_PRODUTOR_descricao {
+  produtor_individual @map("produtor individual")
+  casal
+  cooperativa
+  governo
+  outra_condi__o      @map("outra condição")
+}
+
+enum PRODUTOR_sexo {
+  masculino
+  feminino
+}
+
+enum ATIVIDADE_PRODUCAO_VEGETAL_produto_cultivado {
+  lavoura_tempor_ria @map("lavoura temporária")
+  lavoura_permanente @map("lavoura permanente")
+  horticultura
+  floricultura
+  outros
+}
+
+enum ATIVIDADE_PECUARIA_tipo_rebanho {
+  bovino
+  su_no   @map("suíno")
+  ovino
+  caprino
+  aves
+  outros
+}
+
+enum DESPESAS_categoria {
+  sal_rios   @map("salários")
+  insumos
+  energia
+  transporte
+  m_quinas   @map("máquinas")
+  outras
+}
+
+enum FINANCIAMENTOS_agente_financiador {
+  banco
+  cooperativa
+  governo
+  outros
+}
+
+enum ATIVIDADE_PECUARIA_finalidade_criacao {
+  corte
+  leite
+  trabalho
+}
+
+enum PRODUTOR_cor_raca {
+  branca
+  preta
+  amarela
+  parda
+  ind_gena @map("indígena")
+}
